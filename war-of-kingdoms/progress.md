@@ -107,4 +107,6 @@ Original prompt: Bygg War of Kingdoms som ett iPad-anpassat 3D-spel i första pe
 
 ## Nästa kontroll
 
-- Havsuppdateringen är publicerad och verifierad live. Fysisk iPad Safari återstår endast som användarens egen enhetskontroll efter uppdatering.
+- 2026-11-15: Pågående rättning av långskeppets uppdragsval. Efter att ett fienderike valts visas nu tre tydliga knappar samtidigt: `ATTACK`, `SMYGUPPDRAG` och `GRUVUPPDRAG`. Attack tillåter högst 20 vakter; smyg- och gruvuppdrag högst fem. Valen finns både dag och natt, och avbryt återvänder till samma tre val. Ingen matmekanik har lagts till.
+- 2026-11-15: Riktad lokal QA godkände 38/38 kontroller i Chromium och 38/38 i WebKit. Testet valde alla tre uppdrag både dag och natt, kontrollerade vaktgränserna och återgången efter avbryt. Treknappsrutan granskades visuellt i båda motorerna utan överlapp, och den ordinarie spelklienten startade spelet utan fel.
+- Återstår: publicering och liveverifiering.

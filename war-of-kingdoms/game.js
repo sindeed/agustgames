@@ -47,6 +47,7 @@ import * as THREE from "./vendor/three.module.js";
     questionText: $("#question-text"),
     questionYes: $("#question-yes"),
     questionNo: $("#question-no"),
+    questionThird: $("#question-third"),
     questionBack: $("#question-back"),
     questionActions: $("#question-actions"),
     selection: $("#selection-dialog"),
@@ -1863,13 +1864,18 @@ import * as THREE from "./vendor/three.module.js";
   }
 
   function showQuestion(title, text, yes, no, yesLabel = "JA", noLabel = "NEJ", options = {}) {
-    state.question = { yes, no, back: options.back || null };
+    state.question = { yes, no, third: options.third || null, back: options.back || null };
     if (ui.questionTitle) ui.questionTitle.textContent = title;
     if (ui.questionText) ui.questionText.textContent = text;
     if (ui.questionYes) ui.questionYes.textContent = yesLabel;
     if (ui.questionNo) ui.questionNo.textContent = noLabel;
+    if (ui.questionThird) {
+      ui.questionThird.textContent = options.thirdLabel || "MER";
+      setVisible(ui.questionThird, Boolean(options.third));
+    }
     if (ui.question) ui.question.dataset.mode = options.mode || "confirm";
     ui.questionActions?.classList.toggle("mission-choice", ["mission", "reward"].includes(options.mode));
+    ui.questionActions?.classList.toggle("travel-mission-choice", options.mode === "travel-mission");
     if (ui.questionBack) {
       ui.questionBack.textContent = options.backLabel || "TILLBAKA";
       setVisible(ui.questionBack, Boolean(options.back));
@@ -1883,7 +1889,8 @@ import * as THREE from "./vendor/three.module.js";
     setModal(null, false);
     sfx("click");
     if (!question) return;
-    (answer ? question.yes : question.no)?.();
+    if (answer === "third") question.third?.();
+    else (answer ? question.yes : question.no)?.();
   }
 
   function backQuestion() {
@@ -2052,6 +2059,24 @@ import * as THREE from "./vendor/three.module.js";
     );
   }
 
+  function showTravelMissionChoice(index) {
+    showQuestion(
+      "VÄLJ UPPDRAG",
+      `Vad vill du göra i fienderike ${index}? Attackera med en armé, smyg till borgen eller gör en räd mot gruvan.`,
+      () => openSelection("attack", index, 20, false, true),
+      () => openSelection("stealth", index, 5, false, true),
+      "ATTACK",
+      "SMYGUPPDRAG",
+      {
+        mode: "travel-mission",
+        third: () => openSelection("mineRaid", index, 5, false, true),
+        thirdLabel: "GRUVUPPDRAG",
+        back: () => openWorldMap("travel"),
+        backLabel: "TILLBAKA TILL KARTAN",
+      },
+    );
+  }
+
   function chooseKingdom(index, travel = false) {
     if (index === 0) {
       showToast("DET HÄR ÄR DIN EGEN BORG");
@@ -2063,6 +2088,10 @@ import * as THREE from "./vendor/three.module.js";
       return;
     }
     setModal(null, false);
+    if (travel) {
+      showTravelMissionChoice(index);
+      return;
+    }
     if (state.phase === "day") {
       showQuestion(
         "VILL DU ATTACKERA?",
@@ -5722,8 +5751,11 @@ import * as THREE from "./vendor/three.module.js";
         actions: state.modal === "question" ? {
           yes: ui.questionYes?.textContent,
           no: ui.questionNo?.textContent,
+          third: ui.questionThird && !ui.questionThird.hidden ? ui.questionThird.textContent : null,
           back: ui.questionBack && !ui.questionBack.hidden ? ui.questionBack.textContent : null,
-          actionIds: ui.question?.dataset.mode === "mission"
+          actionIds: ui.question?.dataset.mode === "travel-mission"
+            ? ["attack", "castleStealth", "mineRaid"]
+            : ui.question?.dataset.mode === "mission"
             ? ["castleStealth", "mineRaid"]
             : ui.question?.dataset.mode === "reward" ? ["money", "dragon"] : null,
         } : null,
@@ -5948,6 +5980,7 @@ import * as THREE from "./vendor/three.module.js";
     ui.start?.addEventListener("click", startGame);
     ui.questionYes?.addEventListener("click", () => answerQuestion(true));
     ui.questionNo?.addEventListener("click", () => answerQuestion(false));
+    ui.questionThird?.addEventListener("click", () => answerQuestion("third"));
     ui.questionBack?.addEventListener("click", backQuestion);
     ui.closeMap?.addEventListener("click", () => setModal(null, false));
     ui.selectionConfirm?.addEventListener("click", confirmSelection);
@@ -5958,7 +5991,8 @@ import * as THREE from "./vendor/three.module.js";
       if (selection?.kind === "mineDefense" && selection.incoming) startMineDefense(selection.target, { sword: 0, archer: 0, cavalry: 0 });
       else if (selection?.incoming) startBattle(selection.target, { ...selection.minimums }, true);
       else if (selection?.kind === "abandonedCastle") openWorldMap(selection.travel ? "travel" : "view");
-      else if (selection && ["stealth", "mineRaid"].includes(selection.kind)) showNightMissionChoice(selection.target, selection.travel);
+      else if (selection?.travel && ["attack", "stealth", "mineRaid"].includes(selection.kind)) showTravelMissionChoice(selection.target);
+      else if (selection && ["stealth", "mineRaid"].includes(selection.kind)) showNightMissionChoice(selection.target, false);
     });
     $$('[data-unit][data-delta]').forEach((button) => button.addEventListener("click", () => adjustSelection(button.dataset.unit, Number(button.dataset.delta))));
     $$('[data-buy]').forEach((button) => button.addEventListener("click", () => {

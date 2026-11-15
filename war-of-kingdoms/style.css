@@ -1399,8 +1399,13 @@ button:disabled {
 }
 
 #question-dialog[data-mode="mission"] .compact-dialog,
+#question-dialog[data-mode="travel-mission"] .compact-dialog,
 #question-dialog[data-mode="reward"] .compact-dialog {
   width: min(82%, 650px);
+}
+
+#question-dialog[data-mode="travel-mission"] .compact-dialog {
+  width: min(92%, 760px);
 }
 
 #question-dialog[data-mode="reward"] #question-actions.mission-choice #question-yes {
@@ -1429,6 +1434,30 @@ button:disabled {
 }
 
 #question-actions.mission-choice #question-no {
+  background: linear-gradient(145deg, #548c42, #245133);
+}
+
+#question-actions.travel-mission-choice {
+  width: min(100%, 650px);
+}
+
+#question-actions.travel-mission-choice > button {
+  min-height: 52px;
+  color: var(--ivory);
+  border: 1px solid rgba(255, 238, 174, 0.7);
+  font-size: clamp(9px, 1.2vw, 14px);
+  box-shadow: 0 5px 0 rgba(5, 18, 31, 0.9), 0 10px 20px rgba(0, 5, 15, 0.34);
+}
+
+#question-actions.travel-mission-choice #question-yes {
+  background: linear-gradient(145deg, #a94c3d, #632419);
+}
+
+#question-actions.travel-mission-choice #question-no {
+  background: linear-gradient(145deg, #347eb7, #143d73);
+}
+
+#question-actions.travel-mission-choice #question-third {
   background: linear-gradient(145deg, #548c42, #245133);
 }
 

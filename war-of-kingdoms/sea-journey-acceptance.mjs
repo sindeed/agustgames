@@ -56,7 +56,19 @@ try {
 
   console.log("QA 3/7: startar 18-minutersresan");
   await page.click('[data-kingdom="1"]');
-  check((await state()).dialog?.title === "VILL DU ATTACKERA?", "dagsresan ska erbjuda attack");
+  current = await state();
+  check(current.dialog?.title === "VÄLJ UPPDRAG" && current.dialog?.mode === "travel-mission", "resan ska öppna ett gemensamt uppdragsval");
+  check(current.dialog?.actions?.yes === "ATTACK" && current.dialog?.actions?.no === "SMYGUPPDRAG" && current.dialog?.actions?.third === "GRUVUPPDRAG", "alla tre uppdrag ska synas samtidigt");
+  await page.waitForTimeout(280);
+  await page.screenshot({ path: `${outputDir}/02b-three-mission-choice.png` });
+  await page.click("#question-no");
+  current = await state();
+  check(current.selection?.kind === "stealth" && current.selection.max === 5 && current.selection.travel, "smyguppdrag ska gå att välja även på dagen");
+  await page.click("#selection-cancel");
+  await page.click("#question-third");
+  current = await state();
+  check(current.selection?.kind === "mineRaid" && current.selection.max === 5 && current.selection.travel, "gruvuppdrag ska gå att välja även på dagen");
+  await page.click("#selection-cancel");
   await page.click("#question-yes");
   current = await state();
   check(current.selection?.travel === true && current.selection.max === 20, "attackresan ska tillåta högst 20 vakter");
@@ -124,12 +136,12 @@ try {
   });
   await page.click('[data-kingdom="2"]');
   current = await state();
-  check(current.dialog?.mode === "mission", "nattresan ska ge val mellan två nattuppdrag");
-  await page.click("#question-yes");
+  check(current.dialog?.mode === "travel-mission", "nattresan ska också visa alla tre uppdrag");
+  await page.click("#question-no");
   current = await state();
   check(current.selection?.kind === "stealth" && current.selection.max === 5 && current.selection.travel, "smygresan ska tillåta högst fem vakter");
   await page.click("#selection-cancel");
-  await page.click("#question-no");
+  await page.click("#question-third");
   current = await state();
   check(current.selection?.kind === "mineRaid" && current.selection.max === 5 && current.selection.travel, "gruvresan ska tillåta högst fem vakter");
 
