@@ -62,6 +62,15 @@
     }
     .card.soon { opacity: 0.55; border-style: dashed; }
     .card.soon .play { background: #3c4250; color: #aab2c0; }
+    .card.dark-weapons-card {
+      background: radial-gradient(ellipse at 82% 5%, #66816b66, transparent 62%),
+                  linear-gradient(145deg, #253432, #111b20);
+      border-color: #9faf75;
+    }
+    .card.dark-weapons-card h2 { color: #e8f0df; }
+    .card.dark-weapons-card .icon { color: #d3ef83; }
+    .card.dark-weapons-card .play { background: #d3ef83; color: #19241b; }
+    .card.dark-weapons-card:hover { border-color: #d3ef83; }
     .card.wilder-card {
       background:
         linear-gradient(155deg, rgba(40, 71, 88, 0.96), rgba(25, 31, 38, 0.98)),
@@ -292,6 +301,13 @@
   <p class="tagline">Spel gjorda av Agust 🎮</p>
 
   <div class="games">
+    <a class="card dark-weapons-card" href="the-dark-weapons/?v=20261130-1">
+      <div class="icon" aria-hidden="true">◈</div>
+      <h2>The Dark Weapons</h2>
+      <p>Ta dig förbi vakterna i förstaperson. Spela ensam i första uppdraget och samarbeta som två tjuvar i det andra.</p>
+      <span class="play">Spela ▶</span>
+    </a>
+
     <a class="card" href="moa-och-august/?v=20261102-1" style="background:linear-gradient(135deg,#366b56,#256978);border-color:#e9c788">
       <div class="icon">🧜‍♀️🌿</div>
       <h2>Moa &amp; August</h2>

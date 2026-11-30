@@ -14,6 +14,7 @@ Spelen körs direkt i webbläsaren – inget att installera.
 
 | Spel | Mapp | Beskrivning |
 |------|------|-------------|
+| The Dark Weapons | [`the-dark-weapons/`](the-dark-weapons/) | Två förstapersonsuppdrag från Agusts ritningar, med smygande, en löngång och ett kommandohjul för två tjuvar. |
 | Where Is Exit 3 | [`where-is-exit-3/`](where-is-exit-3/) | Övergiven skola i 3D: sex ämnen, bygglek, skolgård och flykt från Munvrålet via köket och lastbilen. |
 | WaterWar | [`waterwar/`](waterwar/) | Förstapersonsäventyr till havs: bygg en flotte, utforska öar, utrusta vakter och fly genom den jättestora valens blåshål. |
 | War of Kingdoms | [`war-of-kingdoms/`](war-of-kingdoms/) | Förstapersons-3D där du är kung. Bygg armén, segla med långskepp mellan sju havsriken, tävla i simning och sök skatten i det övergivna jätteslottets labyrint. |
