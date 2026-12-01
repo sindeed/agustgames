@@ -40,6 +40,29 @@ function surface(rgb, tiled = false) {
   return texture;
 }
 
+function materialAtlas(textures) {
+  const atlas = new Image();
+  atlas.onload = () => {
+    const half = atlas.naturalWidth / 2;
+    const halfHeight = atlas.naturalHeight / 2;
+    for (const [texture, x, y, seams] of textures) {
+      const canvas = texture.image;
+      const g = canvas.getContext("2d");
+      g.drawImage(atlas, x * half + 2, y * halfHeight + 2, half - 4, halfHeight - 4, 0, 0, canvas.width, canvas.height);
+      if (seams) {
+        g.fillStyle = "#1f282e38";
+        g.fillRect(0, 0, canvas.width, 1);
+        g.fillRect(0, 0, 1, canvas.height);
+        g.fillStyle = "#f4f3e819";
+        g.fillRect(0, 1, canvas.width, 1);
+        g.fillRect(1, 0, 1, canvas.height);
+      }
+      texture.needsUpdate = true;
+    }
+  };
+  atlas.src = new URL("./materials-20261201.jpg", import.meta.url).href;
+}
+
 function decalTexture(color) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
@@ -83,6 +106,7 @@ function texturePlane(parent, material, x1, y1, x2, y2, elevation, spacing) {
   const mesh = new T.Mesh(geometry, material);
   mesh.rotation.x = elevation > 1 ? Math.PI / 2 : -Math.PI / 2;
   mesh.position.set((x1 + x2) / 2, elevation, (y1 + y2) / 2);
+  mesh.receiveShadow = true;
   parent.add(mesh);
 }
 
@@ -124,8 +148,19 @@ function buildArchitecture(world, mission, materials) {
       for (let i = 0; i < uv.count; i++) uv.setX(i, (points.getX(i) + length / 2 + origin) / 2.5);
       const slab = new T.Mesh(geometry, materials.concrete);
       slab.position.y = CEILING / 2;
+      slab.receiveShadow = slab.castShadow = true;
       wall.add(slab);
-      flat(wall, materials.baseboard, 0, .13, 0, length, .22, .155);
+      flat(wall, materials.baseboard, 0, .13, 0, length, .22, .155).receiveShadow = true;
+      if (length > 2.5) {
+        for (const side of [-.085, .085]) {
+          flat(wall, materials.conduit, 0, 2.62, side, length - .09, .038, .034);
+          const clamps = Math.floor(length / 1.8);
+          for (let i = 0; i < clamps; i++) {
+            const x = ((i + .5) / clamps - .5) * length;
+            flat(wall, materials.handle, x, 2.62, side * 1.20, .04, .064, .034);
+          }
+        }
+      }
     } else if (edge.kind === "glass") {
       const glass = new T.Group();
       wall.add(glass);
@@ -155,7 +190,8 @@ function buildArchitecture(world, mission, materials) {
       flat(wall, materials.frame, 0, CEILING - .045, 0, length, .09, .16);
       const leaf = new T.Group();
       wall.add(leaf);
-      flat(leaf, materials.door, 0, CEILING / 2, 0, length - 2 * lip, CEILING - .045, .12);
+      const panel = flat(leaf, materials.door, 0, CEILING / 2, 0, length - 2 * lip, CEILING - .045, .12);
+      panel.castShadow = panel.receiveShadow = true;
       if (edge.kind === "gate") {
         for (let y = .23; y < CEILING - .10; y += .22) flat(leaf, materials.baseboard, 0, y, 0, length - .14, .025, .14);
       } else {
@@ -231,7 +267,7 @@ function makePerson(parent, palette, materials) {
     const helmet = form(body, HELMET, palette.helmet, 0, 1.635, -.008, .139, .154, .128);
     helmet.rotation.x = -.07;
     flat(body, palette.helmet, 0, 1.637, .096, .20, .026, .089);
-    flat(body, palette.fabric, 0, 1.605, .101, .108, .018, .013);
+
   } else {
     form(body, BALL, palette.fabric, 0, 1.6, 0, .122, .16, .114);
     flat(body, materials.eye, 0, 1.62, .104, .105, .027, .028);
@@ -266,8 +302,31 @@ function makePerson(parent, palette, materials) {
     flat(pivot, palette.glove, 0, -.757, .048, .17, .153, .255);
     return pivot;
   });
-  const shadow = lightDecal(root, materials.shadow, 0, 0, 1.4, .94, .012);
-  return { root, body, arms, legs, shadow, held, lastX: null, lastY: null, walking: 0, duck: 0 };
+  body.traverse(part => {
+    if (!part.isMesh) return;
+    part.castShadow = true;
+    part.receiveShadow = part.geometry === VEST;
+  });
+  const shadow = lightDecal(root, materials.shadow, 0, 0, 1.26, .86, .012);
+  const closeDetails = new T.Group();
+  body.add(closeDetails);
+  if (palette.skin) {
+    // Small separate features read as a face without requiring a high-poly head for every guard.
+    form(closeDetails, BALL, palette.skin, -.102, 1.581, -.012, .023, .042, .036);
+    form(closeDetails, BALL, palette.skin, .102, 1.581, -.012, .023, .042, .036);
+    form(closeDetails, BALL, palette.skin, 0, 1.496, -.014, .078, .088, .075);
+    for (const x of [-.038, .038]) {
+      form(closeDetails, BALL, materials.eyeWhite, x, 1.608, .099, .021, .0105, .012);
+      form(closeDetails, BALL, materials.eyeDark, x, 1.608, .109, .0085, .0085, .007);
+      const brow = flat(closeDetails, materials.brow, x, 1.629, .100, .041, .009, .015);
+      brow.rotation.z = Math.sign(x) * .1;
+    }
+    form(closeDetails, BALL, materials.lip, 0, 1.541, .099, .034, .0055, .008);
+  }
+  for (const x of [-.145, .145]) {
+    flat(closeDetails, materials.thread, x, 1.292, .187, .0055, .109, .006);
+  }
+  return { root, body, arms, legs, shadow, held, closeDetails, lastX: null, lastY: null, walking: 0, duck: 0 };
 }
 
 function pose(model, person, direction, time, delta, crouching) {
@@ -332,6 +391,9 @@ export function createWorld3D(mainCanvas) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.17;
   renderer.autoClear = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   canvas.className = "world-canvas";
   canvas.setAttribute("aria-hidden", "true");
   mainCanvas.before(canvas);
@@ -345,36 +407,53 @@ export function createWorld3D(mainCanvas) {
   world.background = new T.Color(0x657c8c);
   world.fog = new T.Fog(0x63737a, 14, 39);
   const camera = new T.PerspectiveCamera(54, 1, .055, 53);
-  world.add(new T.HemisphereLight(0xe4eff7, 0x7d7a70, 1.75));
-  const wash = new T.DirectionalLight(0xc9d9e7, .85);
+  world.add(new T.HemisphereLight(0xe6edf2, 0x867c6d, 1.56));
+  const wash = new T.DirectionalLight(0xe4dcd1, .77);
   wash.position.set(-7, 9, -4);
   world.add(wash);
-  const lamps = [new T.PointLight(0xfff0da, 8.5, 7.3, 2), new T.PointLight(0xd9eaff, 6.4, 7.5, 2)];
-  for (const lamp of lamps) world.add(lamp);
+  const lamp = new T.SpotLight(0xffddb5, 27, 10.5, Math.PI * .41, .83, 2);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(512, 512);
+  lamp.shadow.camera.near = .18;
+  lamp.shadow.camera.far = 14;
+  lamp.shadow.bias = -.00025;
+  lamp.shadow.normalBias = .024;
+  lamp.shadow.radius = 3;
+  lamp.shadow.intensity = .72;
+  const spill = new T.PointLight(0xffe6c9, 6, 8.5, 2);
+  world.add(lamp, lamp.target, spill);
 
-  const pool = new T.MeshBasicMaterial({ map: decalTexture("#fff5d42f"), transparent: true, depthWrite: false, toneMapped: false });
-  const shadow = new T.MeshBasicMaterial({ map: decalTexture("#0a141bba"), transparent: true, depthWrite: false, toneMapped: false });
+  const pool = new T.MeshBasicMaterial({ map: decalTexture("#ffd7a23d"), transparent: true, depthWrite: false, toneMapped: false });
+  const shadow = new T.MeshBasicMaterial({ map: decalTexture("#111a246e"), transparent: true, depthWrite: false, toneMapped: false });
+  const concreteMap = surface([147, 151, 152], true);
+  const floorMap = surface([91, 100, 103], true);
+  const oliveMap = surface([124, 132, 101]);
+  const darkMap = surface([56, 59, 64]);
+  materialAtlas([[concreteMap, 0, 0, true], [floorMap, 1, 0, true], [oliveMap, 0, 1, false], [darkMap, 1, 1, false]]);
+  const cloth = (map, color, roughness) => new T.MeshStandardMaterial({ color, map, bumpMap: map, bumpScale: .011, roughness });
   const materials = {
-    concrete: new T.MeshStandardMaterial({ map: surface([147, 151, 152], true), roughness: .94 }),
-    floor: new T.MeshStandardMaterial({ map: surface([91, 100, 103], true), roughness: .87 }),
+    concrete: new T.MeshStandardMaterial({ map: concreteMap, bumpMap: concreteMap, bumpScale: .032, roughness: .94 }),
+    floor: new T.MeshStandardMaterial({ map: floorMap, bumpMap: floorMap, bumpScale: .018, roughness: .87 }),
     asphalt: new T.MeshStandardMaterial({ map: surface([78, 89, 84]), roughness: .99 }),
     ceiling: new T.MeshStandardMaterial({ map: surface([91, 98, 102], true), roughness: .90 }),
-    baseboard: matte(0x51585a), frame: matte(0x384043), door: matte(0x727d80, .62),
+    baseboard: matte(0x51585a), frame: matte(0x384043), conduit: matte(0x535a5c, .73), door: matte(0x727d80, .62),
     handle: matte(0x95a3a6, .42, .35),
     marker: new T.MeshBasicMaterial({ color: 0xc3ccbb }),
     bulb: new T.MeshBasicMaterial({ color: 0xfff3dc, toneMapped: false }),
     glass: new T.MeshBasicMaterial({ color: 0xa2ccde, transparent: true, opacity: .24, depthWrite: false }),
     crack: new T.MeshBasicMaterial({ color: 0xe9f8ff, transparent: true, opacity: .68, depthWrite: false }),
-    eye: matte(0xa28675), buckle: matte(0x555d60, .40, .32),
+    eye: matte(0xa28675), eyeWhite: matte(0xc8bcad), eyeDark: matte(0x363938), brow: matte(0x4d3e35),
+    lip: matte(0x764d44), thread: matte(0x585852),
+    buckle: matte(0x555d60, .40, .32),
     pistolSlide: matte(0x343e45, .46, .10), blackSteel: matte(0x182028, .67), pool, shadow
   };
 
   const guard = {
-    shirt: matte(0x626e49), pants: matte(0x4c5840), vest: matte(0x495339),
+    shirt: cloth(oliveMap, 0xe9ebd4, .96), pants: cloth(oliveMap, 0xbfccb3, .92), vest: cloth(oliveMap, 0xb9c2a8, .91),
     fabric: matte(0x303a2b), helmet: matte(0x566144, .72), skin: matte(SKIN), glove: matte(0x232b30)
   };
   const thief = {
-    shirt: matte(0x292c33), pants: matte(0x22262b), vest: matte(0x171b20),
+    shirt: cloth(darkMap, 0xe2e4ec, .95), pants: cloth(darkMap, 0xc5c8d0, .94), vest: cloth(darkMap, 0xa2a8b2, .92),
     fabric: matte(0x15191e), glove: matte(0x14191c)
   };
   const view = new T.Scene();
@@ -387,6 +466,8 @@ export function createWorld3D(mainCanvas) {
   const arenas = new Map();
   let selected = null;
   let previousTime = 0;
+  let shadowTime = -1;
+  let lastLamp = null;
 
   function switchMission(mission, preview) {
     if (arenas.has(selected)) arenas.get(selected).group.visible = false;
@@ -444,16 +525,36 @@ export function createWorld3D(mainCanvas) {
       const nearLights = arena.corridorLights
         .map(pos => ({ pos, distance: Math.hypot(actor.x - pos[0], actor.y - pos[1]) }))
         .sort((a, b) => a.distance - b.distance);
-      lamps.forEach((lamp, i) => {
-        const { pos, distance } = nearLights[i];
-        lamp.position.set(pos[0], 2.57, pos[1]);
-        lamp.intensity = distance < 10 ? (i ? 7.25 : 10.5) : 0;
-      });
+      const outside = mission.outside && actor.x > mission.outside[0] && actor.x < mission.outside[2] &&
+        actor.y > mission.outside[1] && actor.y < mission.outside[3];
+      const focus = outside ? mission.outside : nearLights[0].pos;
+      const painted = lastLamp !== focus || time < shadowTime || time - shadowTime > .043;
+      lastLamp = focus;
+      if (outside) {
+        lamp.position.set(6, 9.5, 22.5);
+        lamp.target.position.set(11, 0, 27.5);
+        lamp.intensity = 69;
+        lamp.distance = 27;
+        spill.intensity = 0;
+      } else {
+        lamp.position.set(focus[0], 2.69, focus[1]);
+        lamp.target.position.set(focus[0], 0, focus[1]);
+        lamp.intensity = 25;
+        lamp.distance = 10.5;
+        const second = nearLights[1];
+        spill.position.set(second.pos[0], 2.58, second.pos[1]);
+        spill.intensity = second.distance < 10 ? 7.7 : 0;
+      }
+      lamp.target.updateMatrixWorld();
 
       for (const unit of arena.fighters) {
         const { person, model } = unit;
-        if (person === actor || Math.hypot(person.x - actor.x, person.y - actor.y) > 25) model.root.visible = false;
-        else pose(model, person, person.angle, time, delta, unit.guard && time < person.duckUntil);
+        const cameraDistance = Math.hypot(person.x - actor.x, person.y - actor.y);
+        if (person === actor || cameraDistance > 25) model.root.visible = false;
+        else {
+          model.closeDetails.visible = cameraDistance < 10;
+          pose(model, person, person.angle, time, delta, unit.guard && time < person.duckUntil);
+        }
       }
       while (arena.drops.length < mission.pickups.length) {
         const prop = new T.Group();
@@ -468,6 +569,10 @@ export function createWorld3D(mainCanvas) {
         if (item) prop.position.set(item.x, .024 + .012 * Math.sin(time * 4 + i), item.y);
       });
 
+      if (painted) {
+        shadowTime = time;
+        renderer.shadowMap.needsUpdate = true;
+      }
       renderer.clear();
       renderer.render(world, camera);
       if (actor.inventory) {
