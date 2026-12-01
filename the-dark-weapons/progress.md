@@ -7,3 +7,4 @@ Original prompt: Bygg The Dark Weapons med våra två ritade uppdrag, och public
 
 - Uppdrag ett har en vanlig dörr i första korridorens södra vägg, så löngången är valfri.
 - Verifierat på en iPad-skärm i WebKit och Chromium. Testat från arkadmenyn, med touchknappar, styrspak, blickstyrning, upplåsning, omstart, båda banornas utgångar, figurbyte, portknapp och glas.
+- Grafikuppdatering: betongstruktur, golv- och taklinjer i perspektiv, detaljerade figurer framifrån och bakifrån, tydligare dörrar och markeringar för sprickor i glas. Granskad i första uppdraget inne och ute samt testad i båda uppdragen med simulerad iPad.
