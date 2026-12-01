@@ -10,8 +10,8 @@ const WALL_HEIGHT = 2.85;
 
 let world3D = null;
 if (location.protocol !== "file:") {
-  import("./world3d.js?v=5").then(({ createWorld3D }) => {
-    world3D = createWorld3D(scene);
+  import("./world3d.js?v=6").then(async ({ createWorld3D }) => {
+    world3D = await createWorld3D(scene);
   }).catch(() => {});
 }
 

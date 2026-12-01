@@ -11,6 +11,7 @@ Original prompt: Bygg The Dark Weapons med våra två ritade uppdrag, och public
 - Mer verklig grafik: 3D-rum med belysning, skuggor under figurerna, rörliga 3D-vakter och detaljerade dörrar och glas. Webbspelstest och båda uppdragen verifierade i webbläsare, inklusive WebKit med iPad-skärm och touch. Canvasvyn fungerar som reserv där WebGL saknas.
 - Material- och ljusuppdatering: fotografiska material på väggar, golv och uniformer, varmare takbelysning, skuggor från 3D-objekt, kabelrännor och fler ansiktsdetaljer. Båda uppdragen och touch verifierades i webbläsare med iPad-skärm.
 - Figurerna har formade lemmar, mer naturliga ansiktsproportioner och leder som böjs vid gång och när vakten duckar. Granskat i förstaperson både inne i huset och ute på gården. Båda uppdragen och touchkontrollerna är testade.
+- Bytt till sammanhängande figurer med skelett från Ara 3D Gen och MakeHuman. Vaktens släta gröna uniform och tjuvens svarta kläder granskade i spelvyn, liksom vaktens ducka-animation. Båda uppdragen och touch verifierades. Källor och licenser finns i models/CREDITS.txt.
 
 ## Materialbild
 
