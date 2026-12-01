@@ -27,6 +27,11 @@ Spelen körs direkt i webbläsaren – inget att installera.
 | Where's Exit | [`where-is-exit/`](where-is-exit/) | Förstapersons-3D i en enorm fabrik med sju våningar, tre lekfulla monster och fem uppdrag fram till EXIT. |
 | Paint War 2 Deluxe | [`paint-war/`](paint-war/) | Tredjepersonsstrid med färgvapen, sju Waves, kartval, bottar och flyttbara bord att gömma sig under. |
 
+## Grafik för nya spel
+
+[Assetbiblioteket](assets/README.md) innehåller gemensamma modeller och material,
+ett exportrecept och tips på gratis resurser.
+
 ## Struktur
 
 ```
