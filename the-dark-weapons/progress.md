@@ -10,6 +10,7 @@ Original prompt: Bygg The Dark Weapons med våra två ritade uppdrag, och public
 - Grafikuppdatering: betongstruktur, golv- och taklinjer i perspektiv, detaljerade figurer framifrån och bakifrån, tydligare dörrar och markeringar för sprickor i glas. Granskad i första uppdraget inne och ute samt testad i båda uppdragen med simulerad iPad.
 - Mer verklig grafik: 3D-rum med belysning, skuggor under figurerna, rörliga 3D-vakter och detaljerade dörrar och glas. Webbspelstest och båda uppdragen verifierade i webbläsare, inklusive WebKit med iPad-skärm och touch. Canvasvyn fungerar som reserv där WebGL saknas.
 - Material- och ljusuppdatering: fotografiska material på väggar, golv och uniformer, varmare takbelysning, skuggor från 3D-objekt, kabelrännor och fler ansiktsdetaljer. Båda uppdragen och touch verifierades i webbläsare med iPad-skärm.
+- Figurerna har formade lemmar, mer naturliga ansiktsproportioner och leder som böjs vid gång och när vakten duckar. Granskat i förstaperson både inne i huset och ute på gården. Båda uppdragen och touchkontrollerna är testade.
 
 ## Materialbild
 

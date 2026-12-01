@@ -226,132 +226,217 @@ function buildArchitecture(world, mission, materials) {
 
 const BALL = new T.SphereGeometry(1, 10, 7);
 const CYLINDER = new T.CylinderGeometry(.8, 1, 1, 8);
-const HELMET = new T.SphereGeometry(1, 12, 7, 0, Math.PI * 2, 0, Math.PI * .57);
-function vestGeometry() {
-  const shape = new T.Shape();
-  shape.moveTo(-.38, -.43);
-  shape.lineTo(.38, -.43);
-  shape.lineTo(.46, .22);
-  shape.lineTo(.34, .43);
-  shape.lineTo(-.34, .43);
-  shape.lineTo(-.46, .22);
-  shape.closePath();
-  const geometry = new T.ExtrudeGeometry(shape, { depth: .76, bevelEnabled: true, bevelSize: .065, bevelThickness: .09, bevelSegments: 2 });
-  geometry.center();
-  return geometry;
+// Each row gives the height, width, depth, and optional forward shift of an oval slice.
+function shaped(rings, sides = 14) {
+  const vertices = [], uvs = [], indices = [];
+  const [minY] = rings[0];
+  const [maxY] = rings[rings.length - 1];
+  rings.forEach(([height, width, depth, zOffset = 0], row) => {
+    for (let side = 0; side <= sides; side++) {
+      const t = side / sides;
+      const angle = t * Math.PI * 2;
+      vertices.push(Math.cos(angle) * width, height, Math.sin(angle) * depth + zOffset);
+      uvs.push(t, (height - minY) / (maxY - minY));
+      if (row === 0 || side === sides) continue;
+      const bottom = (row - 1) * (sides + 1) + side;
+      const top = bottom + sides + 1;
+      indices.push(bottom, top, bottom + 1, bottom + 1, top, top + 1);
+    }
+  });
+  const result = new T.BufferGeometry();
+  result.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  result.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+  result.setIndex(indices);
+  result.computeVertexNormals();
+  // UVs wrap at the back seam. Average the duplicate normals so it is only a seam in the texture.
+  const normals = result.getAttribute("normal");
+  const joined = new T.Vector3(), other = new T.Vector3();
+  rings.forEach((_, row) => {
+    const first = row * (sides + 1);
+    const last = first + sides;
+    joined.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize();
+    normals.setXYZ(first, joined.x, joined.y, joined.z);
+    normals.setXYZ(last, joined.x, joined.y, joined.z);
+  });
+  return result;
 }
-const VEST = vestGeometry();
 
-function makePerson(parent, palette, materials) {
+const JACKET = shaped([
+  [.82,.025,.025], [.87,.218,.14], [.98,.202,.143], [1.11,.211,.152],
+  [1.23,.235,.154], [1.35,.248,.142], [1.41,.209,.118], [1.45,.128,.09], [1.47,.061,.060]
+]);
+const CARRIER = shaped([
+  [1.01,.188,.151], [1.02,.216,.164], [1.11,.226,.173], [1.23,.228,.176],
+  [1.34,.213,.161], [1.375,.192,.139], [1.38,.12,.105]
+]);
+const HELMET_DOME = shaped([
+  [.063,.127,.121,-.011], [.073,.133,.125,-.010], [.109,.128,.118,-.012],
+  [.152,.103,.096,-.017], [.179,.060,.062,-.017], [.19,.001,.001,-.017]
+], 20);
+const HEAD = shaped([
+  [-.094,.019,.042,.026], [-.088,.044,.063,.021], [-.063,.065,.080,.015], [-.024,.083,.086,.011],
+  [.015,.099,.098,.004], [.054,.097,.097,-.002], [.096,.085,.089,-.007], [.142,.066,.070,-.010],
+  [.160,.004,.004,-.010]
+], 20);
+const BICEP = shaped([
+  [-.32,.058,.056,.010], [-.27,.065,.061,.002], [-.19,.079,.075,0], [-.08,.087,.079,-.002],
+  [.01,.092,.074,0], [.045,.066,.056,-.004], [.059,.001,.001,-.005]
+]);
+const FOREARM = shaped([
+  [-.234,.043,.039,.004], [-.20,.046,.039,.004], [-.15,.053,.051], [-.087,.064,.061,-.003],
+  [-.024,.069,.061], [.021,.064,.054], [.038,.034,.032]
+]);
+const THIGH = shaped([
+  [-.448,.065,.070,.003], [-.401,.078,.073,.012], [-.345,.086,.082,.006], [-.266,.091,.092,-.002],
+  [-.18,.103,.098,-.007], [-.09,.111,.105,-.006], [.014,.111,.103,-.002], [.044,.070,.062,-.001]
+]);
+const CALF = shaped([
+  [-.373,.057,.062,.007], [-.319,.061,.065,.003], [-.233,.069,.079,-.006],
+  [-.146,.083,.090,-.013], [-.068,.081,.086,-.007], [.018,.072,.076,.008], [.039,.059,.059,.005]
+]);
+const SOLE = shaped([
+  [-.055,.061,.14,.044], [-.052,.084,.144,.045], [-.024,.088,.145,.045],
+  [.023,.080,.130,.036], [.054,.072,.105,.015], [.075,.070,.075,.002], [.083,.063,.065]
+]);
+const PERSON_GEOMETRIES = new Set([UNIT, BALL, CYLINDER, JACKET, CARRIER, HELMET_DOME, HEAD, BICEP, FOREARM, THIGH, CALF, SOLE]);
+
+function mount(parent, geometry, material, x = 0, y = 0, z = 0) {
+  return form(parent, geometry, material, x, y, z, 1, 1, 1);
+}
+
+function makePerson(parent, palette, materials, variation) {
   const root = new T.Group();
   const body = new T.Group();
+  const height = 1 + (variation % 3 - 1) * .019;
+  body.scale.set(1 + (variation % 4 - 1.5) * .021, height, .99);
   parent.add(root);
   root.add(body);
-
-  form(body, CYLINDER, palette.shirt, 0, 1.17, 0, .27, .59, .145).rotation.y = Math.PI / 8;
-  form(body, VEST, palette.vest, 0, 1.20, .115, .49, .43, .15);
-  form(body, VEST, palette.vest, 0, 1.21, -.109, .43, .40, .14);
-  for (const x of [-.125, 0, .125]) {
-    form(body, VEST, palette.fabric, x, 1.115, .185, .091, .115, .046);
-    flat(body, palette.vest, x, 1.158, .210, .077, .018, .013);
+  mount(body, JACKET, palette.shirt);
+  mount(body, CARRIER, palette.vest);
+  for (const x of [-.114, 0, .114]) {
+    const pocket = form(body, BALL, palette.fabric, x, 1.117, .164, .053, .067, .039);
+    pocket.scale.z *= 1 + .16 * (variation % 2);
+    flat(body, palette.vest, x, 1.145, .198, .076, .023, .009);
   }
-  for (const x of [-.142, .142]) {
-    const strap = flat(body, palette.fabric, x, 1.375, .137, .061, .128, .058);
+  for (const x of [-.139, .139]) {
+    const strap = flat(body, palette.fabric, x, 1.377, .123, .049, .139, .050);
     strap.rotation.x = -.35;
   }
-  flat(body, palette.fabric, 0, .86, 0, .48, .078, .29);
-  flat(body, materials.buckle, 0, .862, .157, .067, .055, .029);
-  if (palette.skin) {
-    form(body, BALL, palette.skin, 0, 1.59, 0, .112, .133, .107);
-    form(body, BALL, palette.skin, 0, 1.58, .094, .03, .028, .034);
-    const helmet = form(body, HELMET, palette.helmet, 0, 1.635, -.008, .139, .154, .128);
-    helmet.rotation.x = -.07;
-    flat(body, palette.helmet, 0, 1.637, .096, .20, .026, .089);
+  form(body, BALL, palette.fabric, 0, .924, 0, .220, .039, .155);
+  flat(body, materials.buckle, .016, .931, .151, .058, .040, .022);
+  const pouch = form(body, BALL, palette.vest, -.183, .987, -.066, .074, .108, .073);
+  pouch.rotation.z = .13;
 
+  const neck = form(body, CYLINDER, palette.skin || palette.fabric, 0, 1.473, -.010, .064, .14, .061);
+  neck.rotation.x = .13;
+  const head = new T.Group();
+  head.position.y = 1.582;
+  body.add(head);
+  const detail = new T.Group();
+  head.add(detail);
+  const eyes = new T.Group();
+  detail.add(eyes);
+  const face = palette.skin || palette.fabric;
+  mount(head, HEAD, face);
+  if (palette.skin) {
+    mount(head, HELMET_DOME, palette.helmet);
+    form(head, BALL, palette.helmet, 0, .075, .085, .107, .019, .064);
+    for (const side of [-1, 1]) {
+      const x = side * .037;
+      const ear = form(detail, BALL, face, side * .094, -.011, -.013, .020, .033, .027);
+      ear.rotation.z = side * -.13;
+      form(eyes, BALL, materials.eyeWhite, x, .024, .100, .014, .006, .007);
+      form(eyes, BALL, materials.eyeDark, x, .024, .105, .0045, .0042, .003);
+      const brow = form(detail, BALL, materials.brow, x, .035, .098, .017, .004, .006);
+      brow.rotation.z = side * .09;
+    }
+    const nose = form(detail, BALL, face, 0, .003, .099, .017, .024, .027);
+    nose.rotation.x = .35;
+    form(detail, BALL, materials.lip, 0, -.048, .096, .022, .0035, .003);
+    for (const side of [-1, 1]) {
+      const strap = flat(detail, palette.fabric, side * .091, -.015, .034, .014, .109, .022);
+      strap.rotation.z = side * -.18;
+    }
   } else {
-    form(body, BALL, palette.fabric, 0, 1.6, 0, .122, .16, .114);
-    flat(body, materials.eye, 0, 1.62, .104, .105, .027, .028);
+    form(eyes, BALL, materials.eye, 0, .026, .089, .067, .026, .023);
+    for (const x of [-.027, .027]) form(eyes, BALL, materials.eyeDark, x, .026, .112, .009, .004, .003);
   }
 
   const arms = [-1, 1].map(side => {
-    const pivot = new T.Group();
-    pivot.position.set(side * .285, 1.37, 0);
-    body.add(pivot);
-    form(pivot, BALL, palette.shirt, 0, -.055, 0, .095, .138, .093);
-    form(pivot, CYLINDER, palette.shirt, 0, -.184, .01, .079, .23, .075);
-    const fore = form(pivot, CYLINDER, palette.vest, -.012 * side, -.286, .077, .061, .165, .06);
-    fore.rotation.x = -1;
-    form(pivot, BALL, palette.glove, -.018 * side, -.313, .151, .058, .047, .064);
-    return pivot;
+    const joint = new T.Group();
+    joint.position.set(side * .224, 1.374, -.002);
+    body.add(joint);
+    mount(joint, BICEP, palette.shirt);
+    const elbow = new T.Group();
+    elbow.position.set(0, -.289, .005);
+    joint.add(elbow);
+    mount(elbow, FOREARM, palette.shirt);
+    form(elbow, BALL, palette.glove, 0, -.247, .009, .042, .061, .041);
+    return { joint, elbow };
   });
   const held = new T.Group();
-  held.position.set(.198, 1.08, .23);
-  held.rotation.y = .20;
-  body.add(held);
-  flat(held, materials.blackSteel, 0, .045, .125, .071, .084, .255);
-  flat(held, materials.pistolSlide, 0, .093, .125, .069, .037, .247);
-  flat(held, materials.blackSteel, 0, -.027, .07, .061, .12, .071);
+  held.position.set(0, -.236, .036);
+  held.rotation.set(1.13, -.09, -.12);
+  arms[1].elbow.add(held);
+  flat(held, materials.blackSteel, 0, .026, .050, .057, .065, .182);
+  flat(held, materials.pistolSlide, 0, .061, .047, .057, .033, .197);
+  flat(held, materials.blackSteel, 0, -.027, .019, .050, .088, .059);
 
   const legs = [-1, 1].map(side => {
-    const pivot = new T.Group();
-    pivot.position.set(side * .135, .845, 0);
-    body.add(pivot);
-    form(pivot, CYLINDER, palette.pants, 0, -.19, 0, .126, .42, .113);
-    form(pivot, CYLINDER, palette.pants, 0, -.54, -.005, .092, .33, .09);
-    form(pivot, BALL, palette.vest, 0, -.387, .077, .093, .105, .053);
-    flat(pivot, palette.glove, 0, -.757, .048, .17, .153, .255);
-    return pivot;
+    const hip = new T.Group();
+    hip.position.set(side * .108, .858, .004);
+    body.add(hip);
+    mount(hip, THIGH, palette.pants);
+    const knee = new T.Group();
+    knee.position.set(0, -.410, .007);
+    hip.add(knee);
+    mount(knee, CALF, palette.pants);
+    const boot = mount(knee, SOLE, palette.glove, 0, -.376, -.002);
+    boot.rotation.y = side * .11;
+    form(knee, BALL, palette.vest, 0, -.007, .057, .061, .083, .032);
+    return { hip, knee };
   });
+
   body.traverse(part => {
-    if (!part.isMesh) return;
+    if (!part.isMesh || part.parent === detail || part.parent === eyes) return;
     part.castShadow = true;
-    part.receiveShadow = part.geometry === VEST;
+    part.receiveShadow = part.geometry === CARRIER;
   });
-  const shadow = lightDecal(root, materials.shadow, 0, 0, 1.26, .86, .012);
-  const closeDetails = new T.Group();
-  body.add(closeDetails);
-  if (palette.skin) {
-    // Small separate features read as a face without requiring a high-poly head for every guard.
-    form(closeDetails, BALL, palette.skin, -.102, 1.581, -.012, .023, .042, .036);
-    form(closeDetails, BALL, palette.skin, .102, 1.581, -.012, .023, .042, .036);
-    form(closeDetails, BALL, palette.skin, 0, 1.496, -.014, .078, .088, .075);
-    for (const x of [-.038, .038]) {
-      form(closeDetails, BALL, materials.eyeWhite, x, 1.608, .099, .021, .0105, .012);
-      form(closeDetails, BALL, materials.eyeDark, x, 1.608, .109, .0085, .0085, .007);
-      const brow = flat(closeDetails, materials.brow, x, 1.629, .100, .041, .009, .015);
-      brow.rotation.z = Math.sign(x) * .1;
-    }
-    form(closeDetails, BALL, materials.lip, 0, 1.541, .099, .034, .0055, .008);
-  }
-  for (const x of [-.145, .145]) {
-    flat(closeDetails, materials.thread, x, 1.292, .187, .0055, .109, .006);
-  }
-  return { root, body, arms, legs, shadow, held, closeDetails, lastX: null, lastY: null, walking: 0, duck: 0 };
+  lightDecal(root, materials.shadow, 0, 0, 1.26, .86, .012);
+  return { root, body, head, eyes, arms, legs, detail, variation, lastX: null, lastY: null, walking: 0, duck: 0 };
 }
 
 function pose(model, person, direction, time, delta, crouching) {
   model.root.visible = person.hp > 0;
   if (!model.root.visible) return;
+  const targetYaw = Math.PI / 2 - direction;
+  if (model.lastX === null) model.body.rotation.y = targetYaw;
   if (model.lastX !== null && delta > 0) {
     const speed = Math.hypot(person.x - model.lastX, person.y - model.lastY) / delta;
     model.walking += (Math.min(speed / 2, 1) - model.walking) * Math.min(delta * 11, 1);
+    const turn = targetYaw - model.body.rotation.y;
+    model.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(delta * 13, 1);
   }
   model.lastX = person.x;
   model.lastY = person.y;
   model.root.position.set(person.x, 0, person.y);
-  model.body.rotation.y = Math.PI / 2 - direction;
-  const walk = model.walking;
-  const gait = Math.sin(time * 10) * .54 * walk;
+  const stride = Math.sin(time * 10 + model.variation * .72) * .58 * model.walking;
+  const breathe = Math.sin(time * 2.45 + model.variation * .9);
   model.duck += (Number(crouching) - model.duck) * Math.min(delta * 16, 1);
-  model.body.position.y = Math.abs(gait) * .042 - model.duck * .08;
-  model.body.scale.y = 1 - model.duck * .30;
-  model.body.rotation.x = model.duck * .15;
-  model.arms[0].rotation.x = .33 - gait * .44;
-  model.arms[0].rotation.z = .24;
-  model.arms[1].rotation.x = .26 + gait * .35;
-  model.arms[1].rotation.z = -.24;
-  model.legs[0].rotation.x = gait - model.duck * .28;
-  model.legs[1].rotation.x = -gait + model.duck * .24;
+  const crouch = model.duck;
+  model.body.position.y = Math.abs(stride) * .023 - crouch * .181 + breathe * .004;
+  model.body.rotation.x = crouch * .085;
+  model.head.rotation.set(-.04 * breathe + crouch * .07, stride * -.14, stride * .09);
+  model.eyes.rotation.x = (time + model.variation * .43) % 4.1 < .10 ? -.22 : 0;
+  model.arms[0].joint.rotation.set(-.06 - stride * .72, 0, -.095);
+  model.arms[0].elbow.rotation.x = -.39 - crouch * .26;
+  model.arms[1].joint.rotation.set(-.22 + stride * .19, -.10, .086);
+  model.arms[1].elbow.rotation.x = -.86 - crouch * .22 - breathe * .025;
+  model.legs.forEach(({ hip, knee }, i) => {
+    const swing = i === 0 ? stride : -stride;
+    hip.rotation.x = swing - crouch * .71 + (i === 0 ? -.021 : .017);
+    knee.rotation.x = Math.max(0, -swing) * .86 + crouch * 1.44;
+  });
 }
 
 function viewPistol(parent, materials) {
@@ -477,15 +562,15 @@ export function createWorld3D(mainCanvas) {
         if (arena.preview) continue;
         world.remove(arena.group);
         const owned = new Set();
-        arena.group.traverse(obj => { if (obj.geometry && ![UNIT, BALL, CYLINDER, HELMET, VEST].includes(obj.geometry)) owned.add(obj.geometry); });
+        arena.group.traverse(obj => { if (obj.geometry && !PERSON_GEOMETRIES.has(obj.geometry)) owned.add(obj.geometry); });
         for (const geometry of owned) geometry.dispose();
         arenas.delete(old);
       }
       const arena = buildArchitecture(world, mission, materials);
       arena.preview = preview;
       arena.fighters = [
-        ...mission.guards.map(person => ({ person, model: makePerson(arena.group, guard, materials), guard: true })),
-        ...mission.actors.map(person => ({ person, model: makePerson(arena.group, thief, materials), guard: false }))
+        ...mission.guards.map((person, i) => ({ person, model: makePerson(arena.group, guard, materials, i), guard: true })),
+        ...mission.actors.map((person, i) => ({ person, model: makePerson(arena.group, thief, materials, i + 1), guard: false }))
       ];
       arenas.set(mission, arena);
     }
@@ -552,7 +637,7 @@ export function createWorld3D(mainCanvas) {
         const cameraDistance = Math.hypot(person.x - actor.x, person.y - actor.y);
         if (person === actor || cameraDistance > 25) model.root.visible = false;
         else {
-          model.closeDetails.visible = cameraDistance < 10;
+          model.detail.visible = cameraDistance < 10;
           pose(model, person, person.angle, time, delta, unit.guard && time < person.duckUntil);
         }
       }
