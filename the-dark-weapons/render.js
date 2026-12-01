@@ -1,12 +1,19 @@
 "use strict";
 
 const scene = document.querySelector("#scene");
-const ctx = scene.getContext("2d", { alpha: false });
+const ctx = scene.getContext("2d");
 const atlas = document.querySelector("#map");
 const mapCtx = atlas.getContext("2d");
 const VIEW = Math.PI / 2.85;
 const EYE_HEIGHT = 1.43;
 const WALL_HEIGHT = 2.85;
+
+let world3D = null;
+if (location.protocol !== "file:") {
+  import("./world3d.js?v=3").then(({ createWorld3D }) => {
+    world3D = createWorld3D(scene);
+  }).catch(() => {});
+}
 
 function fitScene() {
   const scale = Math.min(1, 960 / innerWidth, 700 / innerHeight);
@@ -265,6 +272,21 @@ function renderWorld(mission, actor, time, shooting = 0, hurt = 0) {
   if (!mission || !actor) return;
   fitScene();
   const { width, height } = scene;
+  if (world3D) {
+    try {
+      if (world3D.draw(mission, actor, time, shooting, width, height, VIEW)) {
+        ctx.clearRect(0, 0, width, height);
+        if (hurt > 0) {
+          ctx.fillStyle = `rgba(182,55,47,${Math.min(0.24, hurt)})`;
+          ctx.fillRect(0, 0, width, height);
+        }
+        return;
+      }
+    } catch {
+      world3D.hide();
+      world3D = null;
+    }
+  }
   const focal = width / (2 * Math.tan(VIEW / 2));
   const horizon = height * (0.5 + actor.pitch);
   const outdoor = mission.outside && insideZone(actor.x, actor.y, mission.outside);

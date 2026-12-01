@@ -25,7 +25,8 @@ button:hover:not(:disabled) { background: #354546 }
 button:active:not(:disabled) { transform: scale(.98) }
 button:disabled { opacity: .48; cursor: default }
 a { color: inherit }
-#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none }
+#scene, .world-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none }
+.world-canvas { pointer-events: none }
 .overlay {
   position: fixed; inset: 0; display: grid; align-items: center; justify-items: center;
   overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
